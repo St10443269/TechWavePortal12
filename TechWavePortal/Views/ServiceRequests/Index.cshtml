@@ -1,0 +1,93 @@
+﻿@model IEnumerable<TechWavePortal.Models.ServiceRequest>
+@using TechWavePortal.Models
+
+@{
+    ViewData["Title"] = "Service Requests";
+}
+
+<h1>Service Requests</h1>
+
+<p>
+    <a asp-action="Create" class="btn btn-primary">Create New</a>
+</p>
+
+<form asp-action="Index" method="get" class="row g-3 mb-4">
+    <div class="col-md-3">
+        <label class="form-label">Start Date</label>
+        <input type="date" name="startDate" value="@ViewBag.StartDate" class="form-control" />
+    </div>
+
+    <div class="col-md-3">
+        <label class="form-label">End Date</label>
+        <input type="date" name="endDate" value="@ViewBag.EndDate" class="form-control" />
+    </div>
+
+    <div class="col-md-3">
+        <label class="form-label">Status</label>
+        <select name="status" class="form-control">
+            <option value="">-- All Statuses --</option>
+
+            @foreach (var statusItem in Html.GetEnumSelectList<ServiceRequestStatus>())
+            {
+                if (statusItem.Text == ViewBag.Status)
+                {
+                    <option value="@statusItem.Value" selected>@statusItem.Text</option>
+                }
+                else
+                {
+                    <option value="@statusItem.Value">@statusItem.Text</option>
+                }
+            }
+        </select>
+    </div>
+
+    <div class="col-md-3 d-flex align-items-end">
+        <button type="submit" class="btn btn-success me-2">Filter</button>
+        <a asp-action="Index" class="btn btn-secondary">Clear</a>
+    </div>
+</form>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Contract</th>
+            <th>Description</th>
+            <th>Cost USD</th>
+            <th>Cost ZAR</th>
+            <th>Status</th>
+            <th>Date Created</th>
+            <th></th>
+        </tr>
+    </thead>
+
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>
+                    @(item.Contract?.Client?.Name) - @(item.Contract?.ServiceLevel)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Description)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.CostUsd)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.CostZar)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Status)
+                </td>
+                <td>
+                    @item.CreatedDate.ToString("yyyy-MM-dd")
+                </td>
+                <td>
+                    <a asp-action="Edit" asp-route-id="@item.ServiceRequestId">Edit</a> |
+                    <a asp-action="Details" asp-route-id="@item.ServiceRequestId">Details</a> |
+                    <a asp-action="Delete" asp-route-id="@item.ServiceRequestId">Delete</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

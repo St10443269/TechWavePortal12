@@ -1,0 +1,46 @@
+﻿@{
+    ViewData["Title"] = "TechWave Portal";
+}
+
+<div class="text-center mb-5">
+    <h1 class="display-4">TechWave Portal</h1>
+    <p class="lead">Contract and Service Request Management System</p>
+</div>
+
+<div class="row">
+    <div class="col-md-4 mb-3">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title">Clients</h5>
+                <p class="card-text">
+                    Manage client details including name, contact details, and region.
+                </p>
+                <a asp-controller="Clients" asp-action="Index" class="btn btn-primary">Go to Clients</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4 mb-3">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title">Contracts</h5>
+                <p class="card-text">
+                    Create contracts, assign statuses, and upload signed PDF agreements.
+                </p>
+                <a asp-controller="Contracts" asp-action="Index" class="btn btn-primary">Go to Contracts</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4 mb-3">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title">Service Requests</h5>
+                <p class="card-text">
+                    Create requests, convert USD to ZAR, and filter records by date and status.
+                </p>
+                <a asp-controller="ServiceRequests" asp-action="Index" class="btn btn-primary">Go to Service Requests</a>
+            </div>
+        </div>
+    </div>
+</div>

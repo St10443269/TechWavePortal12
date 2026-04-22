@@ -1,0 +1,99 @@
+﻿@model IEnumerable<TechWavePortal.Models.Contract>
+@using TechWavePortal.Models
+@{
+    ViewData["Title"] = "Contracts";
+}
+
+<div class="page-hero">
+    <div>
+        <h1>Contracts</h1>
+        <p>Manage client contracts, agreement files, and contract status workflows.</p>
+    </div>
+
+    <a asp-action="Create" class="btn btn-glow">
+        + New Contract
+    </a>
+</div>
+
+<div class="glass-card">
+    <div class="table-responsive">
+        <table class="table futuristic-table align-middle">
+            <thead>
+                <tr>
+                    <th>Client</th>
+                    <th>Start Date</th>
+                    <th>End Date</th>
+                    <th>Status</th>
+                    <th>Service Level</th>
+                    <th>Signed Agreement</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>
+                            <strong>@(item.Client?.Name)</strong>
+                            <br />
+                            <small class="muted-text">@item.Client?.ContactDetails</small>
+                        </td>
+
+                        <td>
+                            @item.StartDate.ToString("yyyy/MM/dd")
+                        </td>
+
+                        <td>
+                            @item.EndDate.ToString("yyyy/MM/dd")
+                        </td>
+
+                        <td>
+                            @if (item.Status == ContractStatus.Active)
+                            {
+                                <span class="status-pill status-active">Active</span>
+                            }
+                            else if (item.Status == ContractStatus.Expired)
+                            {
+                                <span class="status-pill status-expired">Expired</span>
+                            }
+                            else if (item.Status == ContractStatus.OnHold)
+                            {
+                                <span class="status-pill status-hold">On Hold</span>
+                            }
+                            else
+                            {
+                                <span class="status-pill status-draft">Draft</span>
+                            }
+                        </td>
+
+                        <td>
+                            @item.ServiceLevel
+                        </td>
+
+                        <td>
+                            @if (!string.IsNullOrEmpty(item.SignedAgreementFileName))
+                            {
+                                <a asp-action="DownloadAgreement"
+                                   asp-route-id="@item.ContractId"
+                                   class="download-link">
+                                    Download PDF
+                                </a>
+                            }
+                            else
+                            {
+                                <span class="muted-text">No file</span>
+                            }
+                        </td>
+
+                        <td class="text-end">
+                            <a asp-action="Edit" asp-route-id="@item.ContractId" class="action-link">Edit</a>
+                            <a asp-action="Details" asp-route-id="@item.ContractId" class="action-link">Details</a>
+                            <a asp-action="Delete" asp-route-id="@item.ContractId" class="action-link danger-link">Delete</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

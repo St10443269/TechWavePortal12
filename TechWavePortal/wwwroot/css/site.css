@@ -1,0 +1,325 @@
+html {
+  font-size: 14px;
+}
+
+@media (min-width: 768px) {
+  html {
+    font-size: 16px;
+  }
+}
+
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
+  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+}
+
+html {
+  position: relative;
+  min-height: 100%;
+}
+
+body {
+  margin-bottom: 60px;
+}
+/* ===== TechWave Futuristic Theme ===== */
+
+body {
+    background: radial-gradient(circle at top left, rgba(0, 255, 255, 0.18), transparent 35%), radial-gradient(circle at bottom right, rgba(116, 0, 255, 0.20), transparent 35%), #07111f;
+    color: #e8f7ff;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.navbar {
+    background: rgba(5, 15, 30, 0.95) !important;
+    border-bottom: 1px solid rgba(0, 255, 255, 0.25);
+    box-shadow: 0 0 25px rgba(0, 255, 255, 0.12);
+}
+
+.navbar-brand,
+.nav-link {
+    color: #e8f7ff !important;
+}
+
+    .nav-link:hover {
+        color: #00eaff !important;
+    }
+
+.container {
+    max-width: 1300px;
+}
+
+.page-hero {
+    margin-top: 30px;
+    margin-bottom: 25px;
+    padding: 28px;
+    border-radius: 22px;
+    background: linear-gradient(135deg, rgba(0, 234, 255, 0.14), rgba(132, 0, 255, 0.12));
+    border: 1px solid rgba(0, 234, 255, 0.25);
+    box-shadow: 0 0 35px rgba(0, 234, 255, 0.12);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+    .page-hero h1 {
+        font-size: 42px;
+        font-weight: 800;
+        margin-bottom: 8px;
+        letter-spacing: 1px;
+    }
+
+    .page-hero p {
+        margin: 0;
+        color: #a8c7d8;
+    }
+
+.glass-card {
+    padding: 22px;
+    border-radius: 22px;
+    background: rgba(8, 23, 43, 0.82);
+    border: 1px solid rgba(0, 234, 255, 0.20);
+    box-shadow: 0 0 40px rgba(0, 234, 255, 0.10);
+    backdrop-filter: blur(10px);
+}
+
+.futuristic-table {
+    color: #e8f7ff;
+    margin-bottom: 0;
+}
+
+    .futuristic-table thead th {
+        color: #8eeeff;
+        border-bottom: 1px solid rgba(0, 234, 255, 0.35);
+        text-transform: uppercase;
+        font-size: 13px;
+        letter-spacing: 0.8px;
+    }
+
+    .futuristic-table tbody td {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        padding-top: 18px;
+        padding-bottom: 18px;
+    }
+
+    .futuristic-table tbody tr {
+        transition: 0.2s ease-in-out;
+    }
+
+        .futuristic-table tbody tr:hover {
+            background: rgba(0, 234, 255, 0.08);
+            transform: scale(1.005);
+        }
+
+.btn-glow {
+    background: linear-gradient(135deg, #00eaff, #7c3cff);
+    color: white;
+    border: none;
+    border-radius: 999px;
+    padding: 12px 22px;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 0 20px rgba(0, 234, 255, 0.45);
+}
+
+    .btn-glow:hover {
+        color: white;
+        box-shadow: 0 0 30px rgba(0, 234, 255, 0.75);
+        transform: translateY(-1px);
+    }
+
+.status-pill {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.status-active {
+    background: rgba(0, 255, 160, 0.15);
+    color: #00ffa0;
+    border: 1px solid rgba(0, 255, 160, 0.45);
+}
+
+.status-expired {
+    background: rgba(255, 77, 77, 0.15);
+    color: #ff6b6b;
+    border: 1px solid rgba(255, 77, 77, 0.45);
+}
+
+.status-hold {
+    background: rgba(255, 196, 0, 0.15);
+    color: #ffd166;
+    border: 1px solid rgba(255, 196, 0, 0.45);
+}
+
+.status-draft {
+    background: rgba(180, 180, 180, 0.14);
+    color: #d6d6d6;
+    border: 1px solid rgba(180, 180, 180, 0.35);
+}
+
+.download-link {
+    color: #00eaff;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+    .download-link:hover {
+        color: #8eeeff;
+        text-decoration: underline;
+    }
+
+.action-link {
+    color: #cfefff;
+    margin-left: 12px;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+    .action-link:hover {
+        color: #00eaff;
+    }
+
+.danger-link {
+    color: #ff8b8b;
+}
+
+    .danger-link:hover {
+        color: #ff4d4d;
+    }
+
+.muted-text {
+    color: #8da9b8;
+}
+
+.form-control,
+.form-select {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #e8f7ff;
+    border: 1px solid rgba(0, 234, 255, 0.25);
+}
+
+    .form-control:focus,
+    .form-select:focus {
+        background-color: rgba(255, 255, 255, 0.10);
+        color: #ffffff;
+        border-color: #00eaff;
+        box-shadow: 0 0 0 0.2rem rgba(0, 234, 255, 0.18);
+    }
+
+label {
+    color: #cfefff;
+    font-weight: 600;
+}
+
+a {
+    color: #00eaff;
+}
+
+    a:hover {
+        color: #8eeeff;
+    }
+
+body,
+main,
+.container,
+.table,
+.table td,
+.table th,
+td,
+th,
+p,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+label,
+dt,
+dd {
+    color: #e8f7ff !important;
+}
+
+   
+    .table thead th {
+        color: #8eeeff !important;
+        border-bottom: 1px solid rgba(0, 234, 255, 0.45) !important;
+    }
+
+   
+    .table tbody td {
+        color: #dff6ff !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+    }
+
+    
+    .table tbody tr:hover {
+        background-color: rgba(0, 234, 255, 0.08) !important;
+    }
+
+
+.card {
+    background: rgba(8, 23, 43, 0.88) !important;
+    border: 1px solid rgba(0, 234, 255, 0.25) !important;
+    border-radius: 22px !important;
+    box-shadow: 0 0 30px rgba(0, 234, 255, 0.12) !important;
+    color: #e8f7ff !important;
+}
+
+.card-title {
+    color: #8eeeff !important;
+    font-weight: 800;
+}
+
+.card-text {
+    color: #cfefff !important;
+}
+
+
+input,
+select,
+textarea,
+.form-control,
+.form-select {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(0, 234, 255, 0.30) !important;
+}
+
+    input::placeholder {
+        color: #cfefff !important;
+    }
+
+   
+    select option {
+        color: #000000;
+        background-color: #ffffff;
+    }
+
+
+.btn-primary,
+.btn-success {
+    border: none !important;
+    box-shadow: 0 0 16px rgba(0, 234, 255, 0.35);
+}
+
+a {
+    color: #00eaff !important;
+    font-weight: 600;
+}
+
+    a:hover {
+        color: #8eeeff !important;
+    }
+
+
+hr {
+    border-color: rgba(0, 234, 255, 0.30) !important;
+}
+
+
+.footer,
+.footer .container {
+    color: #a8c7d8 !important;
+}

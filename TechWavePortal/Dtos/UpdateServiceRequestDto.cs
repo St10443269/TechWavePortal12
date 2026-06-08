@@ -1,0 +1,20 @@
+﻿using System.ComponentModel.DataAnnotations;
+using TechWavePortal.Models;
+
+namespace TechWavePortal.Dtos
+{
+    public class UpdateServiceRequestDto
+    {
+        [Required]
+        public int ContractId { get; set; }
+
+        [Required]
+        public string Description { get; set; } = string.Empty;
+
+        [Required]
+        public decimal CostUsd { get; set; }
+
+        [Required]
+        public ServiceRequestStatus Status { get; set; }
+    }
+}

@@ -1,0 +1,51 @@
+services:
+  techwave-sqlserver:
+    image: mcr.microsoft.com/azure-sql-edge
+    platform: linux/amd64
+    container_name: techwave-sqlserver
+    environment:
+      ACCEPT_EULA: "1"
+      MSSQL_SA_PASSWORD: "${SA_PASSWORD}"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD", "/opt/mssql-tools/bin/sqlcmd", "-S", "localhost", "-U", "sa", "-P", "${SA_PASSWORD}", "-Q", "SELECT 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+
+  techwave-api:
+    build:
+      context: .
+      dockerfile: TechWavePortal.Api/Dockerfile
+    container_name: techwave-api
+    ports:
+      - "8000:8080"
+    depends_on:
+      techwave-sqlserver:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: "Server=techwave-sqlserver,1433;Database=TechWavePortalDb;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=true;"
+      Jwt__Key: "${JWT_SECRET_KEY}"
+      Jwt__Issuer: "TechWavePortal.Api"
+      Jwt__Audience: "TechWavePortal.Mvc"
+      Jwt__DurationInMinutes: "60"
+
+  techwave-web:
+    build:
+      context: .
+      dockerfile: TechWavePortal/Dockerfile
+    container_name: techwave-web
+    ports:
+      - "5292:8080"
+    depends_on:
+      - techwave-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ApiSettings__BaseUrl: "http://techwave-api:8080/"
+
+volumes:
+  sqlserver-data:

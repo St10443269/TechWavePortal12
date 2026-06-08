@@ -1,51 +1,94 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
-using TechWavePortal.Data;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
+using TechWavePortal.Dtos;
 using TechWavePortal.Models;
-using TechWavePortal.Services;
 
 namespace TechWavePortal.Controllers
 {
     public class ServiceRequestsController : Controller
     {
-        private readonly ApplicationDbContext _context;
-        private readonly ExchangeRateService _exchangeRateService;
+        private readonly IHttpClientFactory _httpClientFactory;
 
-        public ServiceRequestsController(ApplicationDbContext context, ExchangeRateService exchangeRateService)
+        public ServiceRequestsController(IHttpClientFactory httpClientFactory)
         {
-            _context = context;
-            _exchangeRateService = exchangeRateService;
+            _httpClientFactory = httpClientFactory;
+        }
+
+        private HttpClient CreateAuthorizedClient()
+        {
+            var httpClient = _httpClientFactory.CreateClient("TechWaveApi");
+
+            var token = HttpContext.Session.GetString("JwtToken");
+            if (!string.IsNullOrEmpty(token))
+            {
+                httpClient.DefaultRequestHeaders.Authorization =
+                    new AuthenticationHeaderValue("Bearer", token);
+            }
+
+            return httpClient;
         }
 
         // GET: ServiceRequests
         public async Task<IActionResult> Index(DateTime? startDate, DateTime? endDate, ServiceRequestStatus? status)
         {
-            var serviceRequests = _context.ServiceRequests
-                .Include(s => s.Contract)
-                .ThenInclude(c => c.Client)
-                .AsQueryable();
+            var httpClient = CreateAuthorizedClient();
+
+            var queryParams = new List<string>();
 
             if (startDate.HasValue)
-            {
-                serviceRequests = serviceRequests.Where(s => s.CreatedDate.Date >= startDate.Value.Date);
-            }
+                queryParams.Add($"startDate={startDate.Value:yyyy-MM-dd}");
 
             if (endDate.HasValue)
-            {
-                serviceRequests = serviceRequests.Where(s => s.CreatedDate.Date <= endDate.Value.Date);
-            }
+                queryParams.Add($"endDate={endDate.Value:yyyy-MM-dd}");
 
             if (status.HasValue)
+                queryParams.Add($"status={(int)status.Value}");
+
+            var url = "api/ServiceRequests";
+            if (queryParams.Any())
+                url += "?" + string.Join("&", queryParams);
+
+            var response = await httpClient.GetAsync(url);
+
+            if (!response.IsSuccessStatusCode)
             {
-                serviceRequests = serviceRequests.Where(s => s.Status == status.Value);
+                ViewBag.StartDate = startDate?.ToString("yyyy-MM-dd");
+                ViewBag.EndDate = endDate?.ToString("yyyy-MM-dd");
+                ViewBag.Status = status?.ToString();
+                TempData["Message"] = $"API error loading service requests: {response.StatusCode}";
+                return View(new List<ServiceRequest>());
             }
+
+            var json = await response.Content.ReadAsStringAsync();
+
+            var dtos = JsonSerializer.Deserialize<List<ServiceRequestDto>>(json, new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
+            }) ?? new List<ServiceRequestDto>();
+
+            var models = dtos.Select(s => new ServiceRequest
+            {
+                ServiceRequestId = s.ServiceRequestId,
+                ContractId = s.ContractId,
+                Description = s.Description,
+                CostUsd = s.CostUsd,
+                CostZar = s.CostZar,
+                Status = Enum.TryParse<ServiceRequestStatus>(s.Status, out var parsedStatus) ? parsedStatus : ServiceRequestStatus.Pending,
+                CreatedDate = s.CreatedDate,
+                Contract = new Contract
+                {
+                    ServiceLevel = s.ContractName
+                }
+            }).ToList();
 
             ViewBag.StartDate = startDate?.ToString("yyyy-MM-dd");
             ViewBag.EndDate = endDate?.ToString("yyyy-MM-dd");
             ViewBag.Status = status?.ToString();
 
-            return View(await serviceRequests.ToListAsync());
+            return View(models);
         }
 
         // GET: ServiceRequests/Details/5
@@ -56,32 +99,49 @@ namespace TechWavePortal.Controllers
                 return NotFound();
             }
 
-            var serviceRequest = await _context.ServiceRequests
-                .Include(s => s.Contract)
-                .ThenInclude(c => c.Client)
-                .FirstOrDefaultAsync(m => m.ServiceRequestId == id);
+            var httpClient = CreateAuthorizedClient();
+            var response = await httpClient.GetAsync($"api/ServiceRequests/{id}");
 
-            if (serviceRequest == null)
+            if (!response.IsSuccessStatusCode)
+            {
+                TempData["Message"] = $"API error loading service request details: {response.StatusCode}";
+                return NotFound();
+            }
+
+            var json = await response.Content.ReadAsStringAsync();
+
+            var dto = JsonSerializer.Deserialize<ServiceRequestDto>(json, new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
+            });
+
+            if (dto == null)
             {
                 return NotFound();
             }
 
-            return View(serviceRequest);
+            var model = new ServiceRequest
+            {
+                ServiceRequestId = dto.ServiceRequestId,
+                ContractId = dto.ContractId,
+                Description = dto.Description,
+                CostUsd = dto.CostUsd,
+                CostZar = dto.CostZar,
+                Status = Enum.TryParse<ServiceRequestStatus>(dto.Status, out var parsedStatus) ? parsedStatus : ServiceRequestStatus.Pending,
+                CreatedDate = dto.CreatedDate,
+                Contract = new Contract
+                {
+                    ServiceLevel = dto.ContractName
+                }
+            };
+
+            return View(model);
         }
 
         // GET: ServiceRequests/Create
-        public IActionResult Create()
+        public async Task<IActionResult> Create()
         {
-            var activeContracts = _context.Contracts
-                .Include(c => c.Client)
-                .Where(c => c.Status != ContractStatus.Expired && c.Status != ContractStatus.OnHold)
-                .ToList();
-
-            ViewData["ContractId"] = new SelectList(
-                activeContracts,
-                "ContractId",
-                "ContractDisplayName");
-
+            await LoadContractsDropdown();
             return View();
         }
 
@@ -91,41 +151,38 @@ namespace TechWavePortal.Controllers
         public async Task<IActionResult> Create(
             [Bind("ServiceRequestId,ContractId,Description,CostUsd,CostZar,Status,CreatedDate")] ServiceRequest serviceRequest)
         {
-            var contract = await _context.Contracts
-                .FirstOrDefaultAsync(c => c.ContractId == serviceRequest.ContractId);
-
-            if (contract == null)
+            if (!ModelState.IsValid)
             {
-                ModelState.AddModelError("ContractId", "Please select a valid contract.");
-            }
-            else if (contract.Status == ContractStatus.Expired || contract.Status == ContractStatus.OnHold)
-            {
-                ModelState.AddModelError("ContractId", "You cannot create a service request for an expired or on-hold contract.");
+                await LoadContractsDropdown(serviceRequest.ContractId);
+                return View(serviceRequest);
             }
 
-            if (ModelState.IsValid)
+            var dto = new CreateServiceRequestDto
             {
-                serviceRequest.CreatedDate = DateTime.Now;
-                serviceRequest.CostZar = await _exchangeRateService.ConvertUsdToZarAsync(serviceRequest.CostUsd);
+                ContractId = serviceRequest.ContractId,
+                Description = serviceRequest.Description,
+                CostUsd = serviceRequest.CostUsd,
+                Status = serviceRequest.Status
+            };
 
-                _context.Add(serviceRequest);
-                await _context.SaveChangesAsync();
+            var httpClient = CreateAuthorizedClient();
+            var json = JsonSerializer.Serialize(dto);
+            var content = new StringContent(json, Encoding.UTF8, "application/json");
 
-                return RedirectToAction(nameof(Index));
+            var response = await httpClient.PostAsync("api/ServiceRequests", content);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorText = await response.Content.ReadAsStringAsync();
+                ModelState.AddModelError(string.Empty, string.IsNullOrWhiteSpace(errorText)
+                    ? "Unable to create service request through the API."
+                    : $"API error: {response.StatusCode} - {errorText}");
+
+                await LoadContractsDropdown(serviceRequest.ContractId);
+                return View(serviceRequest);
             }
 
-            var activeContracts = await _context.Contracts
-                .Include(c => c.Client)
-                .Where(c => c.Status != ContractStatus.Expired && c.Status != ContractStatus.OnHold)
-                .ToListAsync();
-
-            ViewData["ContractId"] = new SelectList(
-                activeContracts,
-                "ContractId",
-                "ContractDisplayName",
-                serviceRequest.ContractId);
-
-            return View(serviceRequest);
+            return RedirectToAction(nameof(Index));
         }
 
         // GET: ServiceRequests/Edit/5
@@ -136,25 +193,40 @@ namespace TechWavePortal.Controllers
                 return NotFound();
             }
 
-            var serviceRequest = await _context.ServiceRequests.FindAsync(id);
+            var httpClient = CreateAuthorizedClient();
+            var response = await httpClient.GetAsync($"api/ServiceRequests/{id}");
 
-            if (serviceRequest == null)
+            if (!response.IsSuccessStatusCode)
+            {
+                TempData["Message"] = $"API error loading edit page: {response.StatusCode}";
+                return NotFound();
+            }
+
+            var json = await response.Content.ReadAsStringAsync();
+
+            var dto = JsonSerializer.Deserialize<ServiceRequestDto>(json, new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
+            });
+
+            if (dto == null)
             {
                 return NotFound();
             }
 
-            var activeContracts = await _context.Contracts
-                .Include(c => c.Client)
-                .Where(c => c.Status != ContractStatus.Expired && c.Status != ContractStatus.OnHold)
-                .ToListAsync();
+            var model = new ServiceRequest
+            {
+                ServiceRequestId = dto.ServiceRequestId,
+                ContractId = dto.ContractId,
+                Description = dto.Description,
+                CostUsd = dto.CostUsd,
+                CostZar = dto.CostZar,
+                Status = Enum.TryParse<ServiceRequestStatus>(dto.Status, out var parsedStatus) ? parsedStatus : ServiceRequestStatus.Pending,
+                CreatedDate = dto.CreatedDate
+            };
 
-            ViewData["ContractId"] = new SelectList(
-                activeContracts,
-                "ContractId",
-                "ContractDisplayName",
-                serviceRequest.ContractId);
-
-            return View(serviceRequest);
+            await LoadContractsDropdown(model.ContractId);
+            return View(model);
         }
 
         // POST: ServiceRequests/Edit/5
@@ -169,52 +241,38 @@ namespace TechWavePortal.Controllers
                 return NotFound();
             }
 
-            var contract = await _context.Contracts
-                .FirstOrDefaultAsync(c => c.ContractId == serviceRequest.ContractId);
-
-            if (contract == null)
+            if (!ModelState.IsValid)
             {
-                ModelState.AddModelError("ContractId", "Please select a valid contract.");
-            }
-            else if (contract.Status == ContractStatus.Expired || contract.Status == ContractStatus.OnHold)
-            {
-                ModelState.AddModelError("ContractId", "You cannot assign a service request to an expired or on-hold contract.");
+                await LoadContractsDropdown(serviceRequest.ContractId);
+                return View(serviceRequest);
             }
 
-            if (ModelState.IsValid)
+            var dto = new UpdateServiceRequestDto
             {
-                try
-                {
-                    serviceRequest.CostZar = await _exchangeRateService.ConvertUsdToZarAsync(serviceRequest.CostUsd);
+                ContractId = serviceRequest.ContractId,
+                Description = serviceRequest.Description,
+                CostUsd = serviceRequest.CostUsd,
+                Status = serviceRequest.Status
+            };
 
-                    _context.Update(serviceRequest);
-                    await _context.SaveChangesAsync();
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!ServiceRequestExists(serviceRequest.ServiceRequestId))
-                    {
-                        return NotFound();
-                    }
+            var httpClient = CreateAuthorizedClient();
+            var json = JsonSerializer.Serialize(dto);
+            var content = new StringContent(json, Encoding.UTF8, "application/json");
 
-                    throw;
-                }
+            var response = await httpClient.PutAsync($"api/ServiceRequests/{id}", content);
 
-                return RedirectToAction(nameof(Index));
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorText = await response.Content.ReadAsStringAsync();
+                ModelState.AddModelError(string.Empty, string.IsNullOrWhiteSpace(errorText)
+                    ? "Unable to update service request through the API."
+                    : $"API error: {response.StatusCode} - {errorText}");
+
+                await LoadContractsDropdown(serviceRequest.ContractId);
+                return View(serviceRequest);
             }
 
-            var activeContracts = await _context.Contracts
-                .Include(c => c.Client)
-                .Where(c => c.Status != ContractStatus.Expired && c.Status != ContractStatus.OnHold)
-                .ToListAsync();
-
-            ViewData["ContractId"] = new SelectList(
-                activeContracts,
-                "ContractId",
-                "ContractDisplayName",
-                serviceRequest.ContractId);
-
-            return View(serviceRequest);
+            return RedirectToAction(nameof(Index));
         }
 
         // GET: ServiceRequests/Delete/5
@@ -225,17 +283,43 @@ namespace TechWavePortal.Controllers
                 return NotFound();
             }
 
-            var serviceRequest = await _context.ServiceRequests
-                .Include(s => s.Contract)
-                .ThenInclude(c => c.Client)
-                .FirstOrDefaultAsync(m => m.ServiceRequestId == id);
+            var httpClient = CreateAuthorizedClient();
+            var response = await httpClient.GetAsync($"api/ServiceRequests/{id}");
 
-            if (serviceRequest == null)
+            if (!response.IsSuccessStatusCode)
+            {
+                TempData["Message"] = $"API error loading delete page: {response.StatusCode}";
+                return NotFound();
+            }
+
+            var json = await response.Content.ReadAsStringAsync();
+
+            var dto = JsonSerializer.Deserialize<ServiceRequestDto>(json, new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
+            });
+
+            if (dto == null)
             {
                 return NotFound();
             }
 
-            return View(serviceRequest);
+            var model = new ServiceRequest
+            {
+                ServiceRequestId = dto.ServiceRequestId,
+                ContractId = dto.ContractId,
+                Description = dto.Description,
+                CostUsd = dto.CostUsd,
+                CostZar = dto.CostZar,
+                Status = Enum.TryParse<ServiceRequestStatus>(dto.Status, out var parsedStatus) ? parsedStatus : ServiceRequestStatus.Pending,
+                CreatedDate = dto.CreatedDate,
+                Contract = new Contract
+                {
+                    ServiceLevel = dto.ContractName
+                }
+            };
+
+            return View(model);
         }
 
         // POST: ServiceRequests/Delete/5
@@ -243,21 +327,52 @@ namespace TechWavePortal.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            var serviceRequest = await _context.ServiceRequests.FindAsync(id);
+            var httpClient = CreateAuthorizedClient();
+            var response = await httpClient.DeleteAsync($"api/ServiceRequests/{id}");
 
-            if (serviceRequest != null)
+            if (!response.IsSuccessStatusCode)
             {
-                _context.ServiceRequests.Remove(serviceRequest);
+                var errorText = await response.Content.ReadAsStringAsync();
+                TempData["Message"] = string.IsNullOrWhiteSpace(errorText)
+                    ? "Unable to delete service request through the API."
+                    : $"API error: {response.StatusCode} - {errorText}";
             }
-
-            await _context.SaveChangesAsync();
 
             return RedirectToAction(nameof(Index));
         }
 
-        private bool ServiceRequestExists(int id)
+        private async Task LoadContractsDropdown(int? selectedContractId = null)
         {
-            return _context.ServiceRequests.Any(e => e.ServiceRequestId == id);
+            var httpClient = CreateAuthorizedClient();
+            var response = await httpClient.GetAsync("api/Contracts");
+
+            var contracts = new List<Contract>();
+
+            if (!response.IsSuccessStatusCode)
+            {
+                TempData["Message"] = $"API error loading contracts dropdown: {response.StatusCode}";
+                ViewData["ContractId"] = new SelectList(contracts, "ContractId", "ServiceLevel", selectedContractId);
+                return;
+            }
+
+            var json = await response.Content.ReadAsStringAsync();
+
+            var contractDtos = JsonSerializer.Deserialize<List<ContractDto>>(json, new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
+            }) ?? new List<ContractDto>();
+
+            contracts = contractDtos
+                .Where(c => c.Status.Equals("Active", StringComparison.OrdinalIgnoreCase)
+                         || c.Status.Equals("Draft", StringComparison.OrdinalIgnoreCase))
+                .Select(c => new Contract
+                {
+                    ContractId = c.ContractId,
+                    ServiceLevel = c.ClientName + " - " + c.ServiceLevel
+                })
+                .ToList();
+
+            ViewData["ContractId"] = new SelectList(contracts, "ContractId", "ServiceLevel", selectedContractId);
         }
     }
 }
